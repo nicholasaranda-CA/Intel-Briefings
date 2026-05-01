@@ -1,0 +1,886 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Global Perspectives Jeopardy</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --navy: #0a1628;
+    --deep-blue: #0d2144;
+    --mid-blue: #1a3a6e;
+    --gold: #d4a017;
+    --gold-light: #f0c040;
+    --gold-pale: #fdf3cc;
+    --white: #ffffff;
+    --silver: #c8d4e8;
+    --correct: #2a7a4b;
+    --wrong: #8b1a1a;
+    --category-colors: #1a3a6e, #1e3d5c, #162f50, #1c3860, #153255, #183561, #112a48;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--navy);
+    font-family: 'Source Sans 3', sans-serif;
+    color: var(--white);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Star field background */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      radial-gradient(1px 1px at 10% 20%, rgba(255,255,255,0.4) 0%, transparent 100%),
+      radial-gradient(1px 1px at 30% 60%, rgba(255,255,255,0.3) 0%, transparent 100%),
+      radial-gradient(1.5px 1.5px at 50% 40%, rgba(255,255,255,0.5) 0%, transparent 100%),
+      radial-gradient(1px 1px at 70% 10%, rgba(255,255,255,0.3) 0%, transparent 100%),
+      radial-gradient(1px 1px at 85% 70%, rgba(255,255,255,0.4) 0%, transparent 100%),
+      radial-gradient(1px 1px at 20% 85%, rgba(255,255,255,0.2) 0%, transparent 100%),
+      radial-gradient(1px 1px at 60% 90%, rgba(255,255,255,0.3) 0%, transparent 100%),
+      radial-gradient(1px 1px at 90% 30%, rgba(255,255,255,0.4) 0%, transparent 100%),
+      radial-gradient(1px 1px at 45% 75%, rgba(255,255,255,0.2) 0%, transparent 100%),
+      radial-gradient(1.5px 1.5px at 75% 50%, rgba(255,255,255,0.35) 0%, transparent 100%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  header {
+    text-align: center;
+    padding: 28px 20px 16px;
+    position: relative;
+    z-index: 1;
+  }
+
+  header h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(1.8rem, 4vw, 3rem);
+    font-weight: 900;
+    color: var(--gold);
+    letter-spacing: 0.04em;
+    text-shadow: 0 0 30px rgba(212, 160, 23, 0.4), 0 2px 8px rgba(0,0,0,0.6);
+  }
+
+  header h1 span {
+    color: var(--white);
+    font-weight: 700;
+  }
+
+  header .subtitle {
+    font-size: 0.9rem;
+    color: var(--silver);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    margin-top: 4px;
+  }
+
+  /* Score bar */
+  .scorebar {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 40px;
+    padding: 10px 20px;
+    position: relative;
+    z-index: 1;
+  }
+
+  .team-score {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+  }
+
+  .team-score .name {
+    font-size: 0.75rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--silver);
+  }
+
+  .team-score .points {
+    font-family: 'Playfair Display', serif;
+    font-size: 2rem;
+    font-weight: 700;
+    color: var(--gold);
+    text-shadow: 0 0 15px rgba(212,160,23,0.4);
+    transition: all 0.4s ease;
+  }
+
+  .score-divider {
+    font-size: 2rem;
+    color: rgba(255,255,255,0.2);
+    font-weight: 300;
+  }
+
+  /* Unit selector */
+  .unit-selector {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 10px 20px;
+    position: relative;
+    z-index: 1;
+  }
+
+  .unit-btn {
+    background: rgba(26, 58, 110, 0.6);
+    border: 1px solid rgba(212, 160, 23, 0.3);
+    color: var(--silver);
+    font-family: 'Source Sans 3', sans-serif;
+    font-size: 0.78rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    padding: 6px 14px;
+    border-radius: 3px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+
+  .unit-btn:hover, .unit-btn.active {
+    background: var(--gold);
+    border-color: var(--gold);
+    color: var(--navy);
+  }
+
+  /* Board */
+  .board-wrap {
+    padding: 10px 16px 20px;
+    position: relative;
+    z-index: 1;
+    overflow-x: auto;
+  }
+
+  .board {
+    display: grid;
+    gap: 6px;
+    min-width: 600px;
+    max-width: 1100px;
+    margin: 0 auto;
+  }
+
+  /* Category headers */
+  .cat-header {
+    background: var(--mid-blue);
+    border: 1px solid rgba(212,160,23,0.25);
+    border-radius: 4px;
+    padding: 10px 8px;
+    text-align: center;
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(0.65rem, 1.2vw, 0.85rem);
+    font-weight: 700;
+    color: var(--gold-light);
+    letter-spacing: 0.04em;
+    line-height: 1.25;
+    min-height: 60px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-shadow: 0 1px 4px rgba(0,0,0,0.4);
+  }
+
+  /* Cells */
+  .cell {
+    background: var(--mid-blue);
+    border: 1px solid rgba(212,160,23,0.2);
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    min-height: 64px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .cell::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, rgba(255,255,255,0.04) 0%, transparent 60%);
+    pointer-events: none;
+  }
+
+  .cell:hover:not(.used) {
+    background: #22508a;
+    border-color: var(--gold);
+    transform: translateY(-2px);
+    box-shadow: 0 4px 20px rgba(212,160,23,0.2), 0 2px 8px rgba(0,0,0,0.4);
+  }
+
+  .cell .dollar {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(1.1rem, 2.5vw, 1.6rem);
+    font-weight: 900;
+    color: var(--gold);
+    text-shadow: 0 0 12px rgba(212,160,23,0.5), 0 2px 4px rgba(0,0,0,0.6);
+    letter-spacing: -0.02em;
+  }
+
+  .cell.used {
+    background: rgba(10, 22, 40, 0.6);
+    border-color: rgba(212,160,23,0.05);
+    cursor: default;
+  }
+
+  .cell.used .dollar { opacity: 0; }
+
+  /* Modal overlay */
+  .modal-bg {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(5, 12, 28, 0.92);
+    z-index: 100;
+    align-items: center;
+    justify-content: center;
+    backdrop-filter: blur(4px);
+  }
+
+  .modal-bg.open { display: flex; }
+
+  .modal {
+    background: linear-gradient(160deg, #0f2040 0%, #091830 100%);
+    border: 2px solid var(--gold);
+    border-radius: 8px;
+    padding: 40px 44px;
+    max-width: 640px;
+    width: 90vw;
+    position: relative;
+    box-shadow: 0 0 60px rgba(212,160,23,0.15), 0 20px 60px rgba(0,0,0,0.7);
+    animation: modalIn 0.25s ease;
+  }
+
+  @keyframes modalIn {
+    from { opacity: 0; transform: scale(0.93) translateY(10px); }
+    to   { opacity: 1; transform: scale(1) translateY(0); }
+  }
+
+  .modal-category {
+    font-size: 0.75rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin-bottom: 8px;
+    font-weight: 700;
+  }
+
+  .modal-value {
+    font-family: 'Playfair Display', serif;
+    font-size: 2.8rem;
+    font-weight: 900;
+    color: var(--gold-light);
+    text-shadow: 0 0 20px rgba(240,192,64,0.3);
+    margin-bottom: 20px;
+    line-height: 1;
+  }
+
+  .modal-question {
+    font-size: 1.25rem;
+    line-height: 1.6;
+    color: var(--white);
+    margin-bottom: 28px;
+    font-weight: 400;
+  }
+
+  .modal-answer-wrap {
+    overflow: hidden;
+    max-height: 0;
+    transition: max-height 0.4s ease;
+  }
+
+  .modal-answer-wrap.revealed {
+    max-height: 200px;
+  }
+
+  .modal-answer {
+    background: rgba(212,160,23,0.1);
+    border-left: 3px solid var(--gold);
+    border-radius: 3px;
+    padding: 14px 18px;
+    margin-bottom: 20px;
+    font-size: 1rem;
+    color: var(--gold-pale);
+    line-height: 1.5;
+  }
+
+  .modal-answer strong {
+    display: block;
+    font-size: 0.7rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin-bottom: 4px;
+  }
+
+  .btn-row {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .btn {
+    font-family: 'Source Sans 3', sans-serif;
+    font-size: 0.85rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 10px 22px;
+    border-radius: 3px;
+    border: none;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+
+  .btn-reveal {
+    background: var(--gold);
+    color: var(--navy);
+    flex: 1;
+  }
+
+  .btn-reveal:hover { background: var(--gold-light); }
+
+  .btn-correct {
+    background: var(--correct);
+    color: #fff;
+    flex: 1;
+  }
+
+  .btn-correct:hover { background: #35a060; }
+
+  .btn-wrong {
+    background: var(--wrong);
+    color: #fff;
+    flex: 1;
+  }
+
+  .btn-wrong:hover { background: #b02020; }
+
+  .btn-close {
+    background: rgba(255,255,255,0.08);
+    color: var(--silver);
+    border: 1px solid rgba(255,255,255,0.15);
+  }
+
+  .btn-close:hover { background: rgba(255,255,255,0.14); }
+
+  .modal-close-x {
+    position: absolute;
+    top: 14px; right: 18px;
+    background: none;
+    border: none;
+    color: rgba(255,255,255,0.4);
+    font-size: 1.4rem;
+    cursor: pointer;
+    line-height: 1;
+    padding: 4px;
+  }
+
+  .modal-close-x:hover { color: var(--white); }
+
+  /* Scoring buttons row */
+  .score-action-row {
+    display: none;
+    gap: 10px;
+    margin-top: 10px;
+  }
+
+  .score-action-row.visible { display: flex; }
+
+  /* Team picker */
+  .team-picker {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+  }
+
+  .team-pick-btn {
+    flex: 1;
+    padding: 9px;
+    border-radius: 3px;
+    border: 2px solid transparent;
+    font-size: 0.82rem;
+    font-weight: 700;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    cursor: pointer;
+    font-family: 'Source Sans 3', sans-serif;
+    transition: all 0.15s;
+    background: rgba(255,255,255,0.07);
+    color: var(--silver);
+  }
+
+  .team-pick-btn:hover, .team-pick-btn.selected {
+    border-color: var(--gold);
+    background: rgba(212,160,23,0.15);
+    color: var(--gold-light);
+  }
+
+  .picker-label {
+    font-size: 0.72rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--silver);
+    margin-bottom: 8px;
+  }
+
+  /* Confetti particles */
+  .confetti-wrap {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 200;
+    overflow: hidden;
+  }
+
+  .particle {
+    position: absolute;
+    top: -10px;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    animation: fall linear forwards;
+  }
+
+  @keyframes fall {
+    to { transform: translateY(110vh) rotate(720deg); opacity: 0; }
+  }
+
+  /* Reset btn */
+  .reset-btn {
+    display: block;
+    margin: 12px auto 0;
+    background: none;
+    border: 1px solid rgba(255,255,255,0.15);
+    color: rgba(255,255,255,0.35);
+    font-size: 0.72rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    padding: 6px 16px;
+    border-radius: 3px;
+    cursor: pointer;
+    font-family: 'Source Sans 3', sans-serif;
+    transition: all 0.2s;
+  }
+
+  .reset-btn:hover {
+    border-color: rgba(212,160,23,0.4);
+    color: var(--gold);
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>GLOBAL <span>PERSPECTIVES</span> JEOPARDY</h1>
+  <div class="subtitle">Colorado Academy · 9th Grade</div>
+</header>
+
+<div class="scorebar" id="scorebar"></div>
+
+<div class="unit-selector" id="unitSelector"></div>
+
+<div class="board-wrap">
+  <div class="board" id="board"></div>
+</div>
+
+<button class="reset-btn" onclick="resetBoard()">↺ Reset Board</button>
+
+<!-- Modal -->
+<div class="modal-bg" id="modalBg">
+  <div class="modal" id="modal">
+    <button class="modal-close-x" onclick="closeModal()">✕</button>
+    <div class="modal-category" id="mCat"></div>
+    <div class="modal-value" id="mVal"></div>
+    <div class="modal-question" id="mQ"></div>
+
+    <div class="picker-label" id="pickerLabel" style="display:none">Awarding points to:</div>
+    <div class="team-picker" id="teamPicker"></div>
+
+    <div class="modal-answer-wrap" id="answerWrap">
+      <div class="modal-answer" id="mA">
+        <strong>Answer</strong>
+        <span id="mAText"></span>
+      </div>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn btn-reveal" id="revealBtn" onclick="revealAnswer()">Reveal Answer</button>
+    </div>
+
+    <div class="score-action-row" id="scoreActions">
+      <button class="btn btn-correct" onclick="markCorrect()">✓ Correct</button>
+      <button class="btn btn-wrong" onclick="markWrong()">✗ Wrong</button>
+      <button class="btn btn-close" onclick="closeModal()">Skip</button>
+    </div>
+  </div>
+</div>
+
+<div class="confetti-wrap" id="confettiWrap"></div>
+
+<script>
+// ─── DATA ────────────────────────────────────────────────────────────────────
+
+const UNITS = [
+  {
+    name: "Unit 1: Ancient World",
+    categories: [
+      {
+        title: "The Silk Road",
+        clues: [
+          { q: "What was the Silk Road?", a: "A network of trade routes connecting Asia, the Middle East, and Europe" },
+          { q: "Besides goods, what else traveled along the Silk Road?", a: "Ideas, religions, diseases, culture" },
+          { q: "Why was writing important for spreading religion along the Silk Road?", a: "It made belief systems portable — they could travel without people present" },
+          { q: "What made the Silk Road hard to travel?", a: "Long distances, deserts, mountains, danger" },
+          { q: "Name one thing traded along the Silk Road.", a: "Silk, spices, gold, paper, etc." },
+        ]
+      },
+      {
+        title: "Belief Systems",
+        clues: [
+          { q: "What is monotheism?", a: "Belief in one god" },
+          { q: "What is polytheism?", a: "Belief in many gods" },
+          { q: "What is animism?", a: "The belief that spirits inhabit natural objects — animals, rivers, trees, etc." },
+          { q: "What is a diaspora?", a: "A population scattered from its original homeland" },
+          { q: "Why did the invention of writing make belief systems 'portable'?", a: "Faith could be recorded and spread without face-to-face contact — it no longer depended on oral tradition" },
+        ]
+      },
+      {
+        title: "Buddhism",
+        clues: [
+          { q: "In one sentence: what is the core problem Buddhism tries to solve?", a: "Suffering — how to end it" },
+          { q: "What do the Four Noble Truths do?", a: "They diagnose suffering: it exists, it has a cause (desire), it can end, and there's a path to end it" },
+          { q: "What does the First Noble Truth say?", a: "Life involves suffering" },
+          { q: "What causes suffering, according to the Second Noble Truth?", a: "Desire / craving / attachment" },
+          { q: "What is the Third Noble Truth?", a: "Suffering can end — there is a way out" },
+        ]
+      },
+    ]
+  },
+  {
+    name: "Unit 2: Revolutions",
+    categories: [
+      {
+        title: "Enlightenment Antecedents",
+        clues: [
+          { q: "Name the three antecedents to the Enlightenment.", a: "Renaissance, Scientific Revolution, Protestant Reformation" },
+          { q: "What did the Renaissance do to European thinking?", a: "Revived classical learning and centered human potential and reason" },
+          { q: "What did the Protestant Reformation challenge?", a: "The Catholic Church's authority over religious and intellectual life" },
+          { q: "What did the Scientific Revolution establish as the basis for truth?", a: "Evidence, observation, and reason — not tradition or scripture" },
+          { q: "What did all three antecedents have in common?", a: "They all shifted authority away from the Church and toward human reason" },
+        ]
+      },
+      {
+        title: "Revolutions",
+        clues: [
+          { q: "Why is the Haitian Revolution historically unique?", a: "It was the only fully successful slave revolt in history" },
+          { q: "What were the Three Estates in pre-revolutionary France?", a: "Clergy (1st), Nobility (2nd), Everyone else — peasants and bourgeoisie (3rd)" },
+          { q: "Why was the Third Estate so frustrated with the French system?", a: "They were the vast majority of the population but had the least power and paid the most taxes" },
+          { q: "What is cultural relativism?", a: "The idea that a culture's practices should be judged by its own standards, not outsiders'" },
+          { q: "What is nationalism as an anti-imperial ideology?", a: "The argument that every people has the right to govern itself — which directly challenges foreign rule" },
+        ]
+      },
+      {
+        title: "Rights & Revolution",
+        clues: [
+          { q: "What did the Universal Declaration of Human Rights establish?", a: "A set of rights that belong to all people everywhere, regardless of nationality" },
+          { q: "What was the Chinese Revolution of 1949?", a: "The Communist Party, led by Mao Zedong, took control of China" },
+          { q: "How can nationalism serve as an anti-imperial tool?", a: "It gives colonized peoples an ideology for demanding independence and self-rule" },
+          { q: "What tension exists between cultural relativism and universal human rights?", a: "Cultural relativism says judge cultures by their own standards; human rights claims some standards are universal — they can conflict" },
+          { q: "What was the core promise of the Haitian Revolution to the world?", a: "That enslaved people could fight for and win their freedom" },
+        ]
+      },
+    ]
+  },
+  {
+    name: "Unit 3: Industrialization",
+    categories: [
+      {
+        title: "Britain Industrializes First",
+        clues: [
+          { q: "Which country industrialized first?", a: "Britain" },
+          { q: "What natural resource gave Britain a major early advantage in industrialization?", a: "Coal — it was abundant and easy to access" },
+          { q: "What was the first major use of coal in history?", a: "Heating / fuel for homes and early forges (before steam engines)" },
+          { q: "Besides coal, name one other reason Britain industrialized before other countries.", a: "Island security (no land invasions), colonial markets, rivers for transport, strong property rights — any valid answer" },
+          { q: "What is urbanization, and why did it happen during industrialization?", a: "The movement of people from rural areas to cities — factories created jobs and pulled workers in" },
+        ]
+      },
+      {
+        title: "Economics & Climate",
+        clues: [
+          { q: "Why does capitalism dislike monopolies?", a: "Monopolies destroy competition, which is the mechanism that keeps prices fair and drives innovation" },
+          { q: "What are greenhouse gases?", a: "Gases like CO₂ that trap heat in the atmosphere, warming the planet" },
+          { q: "What is climate change?", a: "Long-term shifts in global temperatures and weather caused primarily by burning fossil fuels" },
+          { q: "What is the connection between industrialization and climate change?", a: "Industrialization started the mass burning of coal and fossil fuels, releasing greenhouse gases that are driving climate change" },
+          { q: "What does 'the invisible hand' refer to in economics?", a: "Adam Smith's idea that markets self-regulate through competition and self-interest without central control" },
+        ]
+      },
+    ]
+  },
+  {
+    name: "Unit 4: Trade & Slavery",
+    categories: [
+      {
+        title: "Slavery & Exploration",
+        clues: [
+          { q: "What was the Middle Passage?", a: "The brutal sea voyage that carried enslaved Africans across the Atlantic to the Americas" },
+          { q: "What was the Age of Exploration?", a: "The 15th–17th century period when European powers sailed to map, trade, and colonize the rest of the world" },
+          { q: "What was the Columbian Exchange?", a: "The transfer of goods, crops, animals, diseases, and people between Europe and the Americas after 1492" },
+          { q: "What is abolitionism?", a: "The movement to end slavery" },
+          { q: "What is the 'Invisible Hand'?", a: "Adam Smith's metaphor for how free markets self-regulate through self-interest and competition" },
+        ]
+      },
+    ]
+  },
+  {
+    name: "Unit 5: Imperialism",
+    categories: [
+      {
+        title: "Imperial Methods",
+        clues: [
+          { q: "What is gunboat diplomacy?", a: "Using the threat of military force — especially naval power — to make weaker countries comply with demands" },
+          { q: "What is the difference between direct and indirect rule?", a: "Direct rule: colonizers govern themselves. Indirect rule: colonizers govern through local leaders." },
+          { q: "What was the 'Civilizing Mission'?", a: "The imperial ideology claiming Europeans had a duty to 'civilize' colonized peoples — used to justify conquest" },
+          { q: "What was the Tokugawa Shogunate?", a: "The military government that ruled Japan for about 250 years, maintaining strict isolation from the outside world" },
+          { q: "What was the Meiji Restoration?", a: "Japan's rapid modernization after 1868, when the emperor was restored to power and Japan adopted Western technology to avoid colonization" },
+        ]
+      },
+    ]
+  },
+  {
+    name: "Units 6/7: World Wars",
+    categories: [
+      {
+        title: "WWI",
+        clues: [
+          { q: "What was the Zimmermann Telegram?", a: "A secret German message to Mexico proposing an alliance against the U.S. — its discovery helped bring the U.S. into WWI" },
+          { q: "Why did the assassination of Franz Ferdinand start a world war?", a: "Europe was locked in a system of alliances — one spark pulled every major power in" },
+          { q: "What triggered WWI?", a: "The assassination of Archduke Franz Ferdinand of Austria-Hungary" },
+        ]
+      },
+      {
+        title: "WWII & Aftermath",
+        clues: [
+          { q: "How did the Great Depression help cause the rise of fascism?", a: "Economic desperation made people willing to follow strong leaders who promised order, national pride, and scapegoats" },
+          { q: "What is a 'state of exception'?", a: "When a leader claims emergency powers to suspend normal laws — often used to consolidate authoritarian control" },
+          { q: "What was the Molotov-Ribbentrop Pact?", a: "A non-aggression agreement between Nazi Germany and the Soviet Union — they agreed not to fight each other (temporarily)" },
+          { q: "What was the Marshall Plan?", a: "The U.S. program to rebuild Western Europe economically after WWII — partly to prevent the spread of communism" },
+          { q: "Why was Hiroshima significant?", a: "The U.S. dropped the first atomic bomb used in war there, killing tens of thousands and accelerating Japan's surrender" },
+        ]
+      },
+    ]
+  },
+];
+
+const VALUES = [200, 400, 600, 800, 1000];
+
+// ─── STATE ───────────────────────────────────────────────────────────────────
+
+let currentUnit = 0;
+let usedCells = {};
+let teams = ["Team 1", "Team 2", "Team 3"];
+let scores = [0, 0, 0];
+let selectedTeam = 0;
+let currentCell = null;
+let revealed = false;
+
+// ─── INIT ─────────────────────────────────────────────────────────────────────
+
+function init() {
+  renderScorebar();
+  renderUnitSelector();
+  renderBoard();
+}
+
+function renderScorebar() {
+  const sb = document.getElementById('scorebar');
+  sb.innerHTML = teams.map((t, i) => `
+    <div class="team-score" id="ts${i}">
+      <div class="name">${t}</div>
+      <div class="points" id="pts${i}">$${scores[i].toLocaleString()}</div>
+    </div>
+    ${i < teams.length - 1 ? '<div class="score-divider">·</div>' : ''}
+  `).join('');
+}
+
+function renderUnitSelector() {
+  const sel = document.getElementById('unitSelector');
+  sel.innerHTML = UNITS.map((u, i) => `
+    <button class="unit-btn ${i === currentUnit ? 'active' : ''}" onclick="switchUnit(${i})">
+      ${u.name.split(':')[0]}
+    </button>
+  `).join('');
+}
+
+function switchUnit(i) {
+  currentUnit = i;
+  renderUnitSelector();
+  renderBoard();
+}
+
+function getKey(unitIdx, catIdx, rowIdx) {
+  return `${unitIdx}-${catIdx}-${rowIdx}`;
+}
+
+function renderBoard() {
+  const unit = UNITS[currentUnit];
+  const cats = unit.categories;
+  const board = document.getElementById('board');
+  const cols = cats.length;
+
+  board.style.gridTemplateColumns = `repeat(${cols}, 1fr)`;
+
+  let html = '';
+
+  // Header row
+  cats.forEach(cat => {
+    html += `<div class="cat-header">${cat.title}</div>`;
+  });
+
+  // Clue rows
+  for (let row = 0; row < VALUES.length; row++) {
+    cats.forEach((cat, ci) => {
+      if (row >= cat.clues.length) {
+        html += `<div class="cell used"></div>`;
+        return;
+      }
+      const key = getKey(currentUnit, ci, row);
+      const used = !!usedCells[key];
+      html += `
+        <div class="cell ${used ? 'used' : ''}" onclick="${used ? '' : `openModal(${ci}, ${row})`}">
+          <span class="dollar">$${VALUES[row]}</span>
+        </div>`;
+    });
+  }
+
+  board.innerHTML = html;
+}
+
+// ─── MODAL ───────────────────────────────────────────────────────────────────
+
+function openModal(catIdx, rowIdx) {
+  const unit = UNITS[currentUnit];
+  const cat = unit.categories[catIdx];
+  const clue = cat.clues[rowIdx];
+
+  currentCell = { catIdx, rowIdx };
+  revealed = false;
+
+  document.getElementById('mCat').textContent = cat.title;
+  document.getElementById('mVal').textContent = `$${VALUES[rowIdx]}`;
+  document.getElementById('mQ').textContent = clue.q;
+  document.getElementById('mAText').textContent = clue.a;
+  document.getElementById('answerWrap').classList.remove('revealed');
+  document.getElementById('revealBtn').style.display = '';
+  document.getElementById('scoreActions').classList.remove('visible');
+  document.getElementById('pickerLabel').style.display = 'none';
+  document.getElementById('teamPicker').innerHTML = '';
+  document.getElementById('modalBg').classList.add('open');
+}
+
+function revealAnswer() {
+  document.getElementById('answerWrap').classList.add('revealed');
+  document.getElementById('revealBtn').style.display = 'none';
+
+  // Show team picker
+  document.getElementById('pickerLabel').style.display = 'block';
+  document.getElementById('teamPicker').innerHTML = teams.map((t, i) => `
+    <button class="team-pick-btn ${i === selectedTeam ? 'selected' : ''}" onclick="selectTeam(${i})">${t}</button>
+  `).join('');
+
+  document.getElementById('scoreActions').classList.add('visible');
+  revealed = true;
+}
+
+function selectTeam(i) {
+  selectedTeam = i;
+  document.querySelectorAll('.team-pick-btn').forEach((b, idx) => {
+    b.classList.toggle('selected', idx === i);
+  });
+}
+
+function markCorrect() {
+  const val = VALUES[currentCell.rowIdx];
+  scores[selectedTeam] += val;
+  document.getElementById(`pts${selectedTeam}`).textContent = `$${scores[selectedTeam].toLocaleString()}`;
+  animateScore(selectedTeam);
+  spawnConfetti();
+  markUsed();
+  closeModal();
+}
+
+function markWrong() {
+  const val = VALUES[currentCell.rowIdx];
+  scores[selectedTeam] -= val;
+  document.getElementById(`pts${selectedTeam}`).textContent = `$${scores[selectedTeam].toLocaleString()}`;
+  markUsed();
+  closeModal();
+}
+
+function markUsed() {
+  const key = getKey(currentUnit, currentCell.catIdx, currentCell.rowIdx);
+  usedCells[key] = true;
+  renderBoard();
+}
+
+function closeModal() {
+  document.getElementById('modalBg').classList.remove('open');
+  currentCell = null;
+}
+
+function animateScore(i) {
+  const el = document.getElementById(`pts${i}`);
+  el.style.transform = 'scale(1.35)';
+  el.style.color = '#f0c040';
+  setTimeout(() => {
+    el.style.transform = '';
+    el.style.color = '';
+  }, 400);
+}
+
+function resetBoard() {
+  if (!confirm('Reset board and scores?')) return;
+  usedCells = {};
+  scores = [0, 0, 0];
+  renderScorebar();
+  renderBoard();
+}
+
+// ─── CONFETTI ─────────────────────────────────────────────────────────────────
+
+function spawnConfetti() {
+  const wrap = document.getElementById('confettiWrap');
+  const colors = ['#d4a017', '#f0c040', '#ffffff', '#2a7a4b', '#1a6eb0'];
+  for (let i = 0; i < 30; i++) {
+    const p = document.createElement('div');
+    p.className = 'particle';
+    p.style.left = `${Math.random() * 100}%`;
+    p.style.background = colors[Math.floor(Math.random() * colors.length)];
+    p.style.width = p.style.height = `${6 + Math.random() * 6}px`;
+    p.style.borderRadius = Math.random() > 0.5 ? '50%' : '2px';
+    p.style.animationDuration = `${0.8 + Math.random() * 1.2}s`;
+    p.style.animationDelay = `${Math.random() * 0.3}s`;
+    wrap.appendChild(p);
+    setTimeout(() => p.remove(), 2000);
+  }
+}
+
+// ─── KEYBOARD ────────────────────────────────────────────────────────────────
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') closeModal();
+});
+
+init();
+</script>
+</body>
+</html>
