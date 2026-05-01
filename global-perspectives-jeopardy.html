@@ -688,8 +688,8 @@ const VALUES = [200, 400, 600, 800, 1000];
 
 let currentUnit = 0;
 let usedCells = {};
-let teams = ["Team 1", "Team 2", "Team 3"];
-let scores = [0, 0, 0];
+let teams = ["Team 1", "Team 2", "Team 3", "Team 4"];
+let scores = [0, 0, 0, 0];
 let selectedTeam = 0;
 let currentCell = null;
 let revealed = false;
@@ -706,11 +706,27 @@ function renderScorebar() {
   const sb = document.getElementById('scorebar');
   sb.innerHTML = teams.map((t, i) => `
     <div class="team-score" id="ts${i}">
-      <div class="name">${t}</div>
-      <div class="points" id="pts${i}">$${scores[i].toLocaleString()}</div>
+      <div class="name" title="Click to rename" onclick="renameTeam(${i})" style="cursor:pointer">${t}</div>
+      <div class="points" id="pts${i}" title="Click to edit score" onclick="editScore(${i})" style="cursor:pointer">$${scores[i].toLocaleString()}</div>
     </div>
     ${i < teams.length - 1 ? '<div class="score-divider">·</div>' : ''}
   `).join('');
+}
+
+function renameTeam(i) {
+  const newName = prompt(`Rename "${teams[i]}" to:`, teams[i]);
+  if (newName && newName.trim()) {
+    teams[i] = newName.trim();
+    renderScorebar();
+  }
+}
+
+function editScore(i) {
+  const newScore = prompt(`Set score for ${teams[i]}:`, scores[i]);
+  if (newScore !== null && !isNaN(parseInt(newScore))) {
+    scores[i] = parseInt(newScore);
+    renderScorebar();
+  }
 }
 
 function renderUnitSelector() {
@@ -812,7 +828,7 @@ function selectTeam(i) {
 function markCorrect() {
   const val = VALUES[currentCell.rowIdx];
   scores[selectedTeam] += val;
-  document.getElementById(`pts${selectedTeam}`).textContent = `$${scores[selectedTeam].toLocaleString()}`;
+  renderScorebar();
   animateScore(selectedTeam);
   spawnConfetti();
   markUsed();
@@ -822,7 +838,7 @@ function markCorrect() {
 function markWrong() {
   const val = VALUES[currentCell.rowIdx];
   scores[selectedTeam] -= val;
-  document.getElementById(`pts${selectedTeam}`).textContent = `$${scores[selectedTeam].toLocaleString()}`;
+  renderScorebar();
   markUsed();
   closeModal();
 }
@@ -851,7 +867,7 @@ function animateScore(i) {
 function resetBoard() {
   if (!confirm('Reset board and scores?')) return;
   usedCells = {};
-  scores = [0, 0, 0];
+  scores = [0, 0, 0, 0];
   renderScorebar();
   renderBoard();
 }
